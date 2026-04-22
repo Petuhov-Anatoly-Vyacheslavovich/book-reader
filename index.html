@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Читалка книг</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+
+    <!-- Библиотеки для поддержки различных форматов -->
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+</head>
+<body>
+    <div class="app">
+        <!-- Панель управления -->
+        <header class="header">
+            <div class="header__controls">
+                <button id="load-book-btn" class="btn-icon btn-primary" title="Загрузить книгу">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14,2 14,8 20,8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10,9 9,9 8,9"></polyline>
+                    </svg>
+                </button>
+                <input type="file" id="book-file-input" accept=".txt,.epub,.pdf,.fb2,.zip,.mobi" style="display: none;">
+                <button id="settings-btn" class="btn-icon btn-secondary" title="Настройки">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+                <button id="search-btn" class="btn-icon btn-secondary" title="Поиск">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="M21 21l-4.35-4.35"></path>
+                    </svg>
+                </button>
+                <button id="bookmarks-btn" class="btn-icon btn-secondary" title="Закладки">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </button>
+                <button id="stats-btn" class="btn-icon btn-secondary" title="Статистика чтения">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                </button>
+                <button id="tts-btn" class="btn-icon btn-secondary" title="Озвучка текста">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11,5 6,9 2,9 2,15 6,15 11,19 11,5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                </button>
+                <button id="highlight-btn" class="btn-icon btn-secondary" title="Выделить текст">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14,2 14,8 20,8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10,9 9,9 8,9"></polyline>
+                    </svg>
+                </button>
+                <button id="notes-btn" class="btn-icon btn-secondary" title="Заметки">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M9 12l2 2 4-4"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                </button>
+                <button id="history-btn" class="btn-icon btn-secondary" title="История чтения">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12,6 12,12 16,14"></polyline>
+                    </svg>
+                </button>
+                <button id="library-btn" class="btn-icon btn-secondary" title="Библиотека">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                </button>
+                <button id="export-import-btn" class="btn-icon btn-secondary" title="Экспорт и импорт данных">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17,8 12,3 7,8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                        <polyline points="7,10 12,15 17,10"></polyline>
+                    </svg>
+                </button>
+            </div>
+            <div class="header__info">
+                <span id="book-title">Книга не загружена</span>
+            </div>
+        </header>
+
+        <!-- Основная область чтения -->
+        <main class="reader">
+            <div class="reader__container">
+                <!-- Навигация -->
+                <nav class="navigation">
+                    <button id="prev-chapter-btn" class="nav-btn" disabled title="Предыдущая глава">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="15,18 9,12 15,6"></polyline>
+                        </svg>
+                    </button>
+                    <select id="chapter-select" class="chapter-select" disabled>
+                        <option value="">Выберите главу</option>
+                    </select>
+                    <button id="next-chapter-btn" class="nav-btn" disabled title="Следующая глава">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="9,18 15,12 9,6"></polyline>
+                        </svg>
+                    </button>
+                    <div class="progress">
+                        <div class="progress__bar">
+                            <div class="progress__fill" id="reading-progress"></div>
+                        </div>
+                        <span class="progress__text" id="progress-text">0%</span>
+                    </div>
+                </nav>
+
+                <!-- Текст книги -->
+                <div class="book-content" id="book-content">
+                    <div class="welcome-message">
+                        <h1>Добро пожаловать в читалку книг!</h1>
+                        <p>Нажмите "Загрузить книгу", чтобы начать чтение.</p>
+                        <p>Поддерживаемые форматы: TXT, EPUB, PDF, FB2, MOBI</p>
+                    </div>
+                </div>
+
+                <!-- Управление страницами -->
+                <div class="page-controls">
+                    <button id="prev-page-btn" class="page-btn" disabled title="Предыдущая страница">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="15,18 9,12 15,6"></polyline>
+                        </svg>
+                    </button>
+                    <span class="page-info" id="page-info">Стр. 0 из 0</span>
+                    <button id="next-page-btn" class="page-btn" disabled title="Следующая страница">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="9,18 15,12 9,6"></polyline>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Панель настроек -->
+        <aside class="settings-panel" id="settings-panel">
+            <div class="settings-panel__header">
+                <h3>Настройки</h3>
+                <button id="close-settings-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="settings-panel__content">
+                <div class="settings-tabs">
+                    <select id="settings-tab-select" class="settings-tab-select">
+                        <option value="reading" selected>Чтение</option>
+                        <option value="display">Отображение</option>
+                        <option value="navigation">Навигация</option>
+                        <option value="interface">Интерфейс</option>
+                        <option value="shortcuts">Горячие клавиши</option>
+                        <option value="advanced">Дополнительно</option>
+                    </select>
+                </div>
+
+                <div class="settings-content">
+                    <!-- Вкладка чтения -->
+                    <div class="settings-tab-content active" id="reading-tab">
+                        <div class="setting-group">
+                            <label for="font-size">Размер шрифта:</label>
+                            <input type="range" id="font-size" min="12" max="32" value="16">
+                            <span id="font-size-value">16px</span>
+                        </div>
+                        <div class="setting-group">
+                            <label for="line-height">Межстрочный интервал:</label>
+                            <input type="range" id="line-height" min="1.0" max="2.5" step="0.1" value="1.6">
+                            <span id="line-height-value">1.6</span>
+                        </div>
+                        <div class="setting-group">
+                            <label for="letter-spacing">Межбуквенный интервал:</label>
+                            <input type="range" id="letter-spacing" min="-2" max="5" step="0.5" value="0">
+                            <span id="letter-spacing-value">0px</span>
+                        </div>
+                        <div class="setting-group">
+                            <label for="word-spacing">Межсловный интервал:</label>
+                            <input type="range" id="word-spacing" min="0" max="10" step="0.5" value="0">
+                            <span id="word-spacing-value">0px</span>
+                        </div>
+                        <div class="setting-group">
+                            <label for="font-family">Шрифт:</label>
+                            <select id="font-family">
+                                <option value="Arial, sans-serif">Arial</option>
+                                <option value="Georgia, serif">Georgia</option>
+                                <option value="Times New Roman, serif">Times New Roman</option>
+                                <option value="Verdana, sans-serif">Verdana</option>
+                                <option value="'Segoe UI', sans-serif" selected>Segoe UI</option>
+                                <option value="'Open Sans', sans-serif">Open Sans</option>
+                                <option value="'Roboto', sans-serif">Roboto</option>
+                                <option value="'Lato', sans-serif">Lato</option>
+                                <option value="'Ubuntu', sans-serif">Ubuntu</option>
+                            </select>
+                        </div>
+                        <div class="setting-group">
+                            <label for="text-alignment">Выравнивание текста:</label>
+                            <select id="text-alignment">
+                                <option value="justify">По ширине</option>
+                                <option value="left">По левому краю</option>
+                                <option value="center">По центру</option>
+                                <option value="right">По правому краю</option>
+                            </select>
+                        </div>
+                        <div class="setting-group">
+                            <label for="text-indent">Абзацный отступ:</label>
+                            <input type="range" id="text-indent" min="0" max="50" value="20">
+                            <span id="text-indent-value">20px</span>
+                        </div>
+                    </div>
+
+                    <!-- Вкладка отображения -->
+                    <div class="settings-tab-content" id="display-tab">
+                        <div class="setting-group">
+                            <label for="theme-select">Тема:</label>
+                            <select id="theme-select">
+                                <option value="light">Светлая</option>
+                                <option value="dark">Темная</option>
+                                <option value="sepia">Сепия</option>
+                                <option value="night">Ночь</option>
+                                <option value="solarized">Solarized</option>
+                            </select>
+                        </div>
+                        <div class="setting-group">
+                            <label for="margin-width">Ширина полей:</label>
+                            <input type="range" id="margin-width" min="5" max="70" value="20">
+                            <span id="margin-width-value">20%</span>
+                        </div>
+                        <div class="setting-group">
+                            <label for="max-width">Максимальная ширина текста:</label>
+                            <input type="range" id="max-width" min="600" max="1200" step="50" value="800">
+                            <span id="max-width-value">800px</span>
+                        </div>
+                        <div class="setting-group">
+                            <label for="brightness">Яркость фона:</label>
+                            <input type="range" id="brightness" min="0.5" max="1.5" step="0.1" value="1.0">
+                            <span id="brightness-value">100%</span>
+                        </div>
+                        <div class="setting-group">
+                            <label for="contrast">Контрастность:</label>
+                            <input type="range" id="contrast" min="0.5" max="1.5" step="0.1" value="1.0">
+                            <span id="contrast-value">100%</span>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="smooth-scrolling">
+                                Плавная прокрутка
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="hyphenation">
+                                Автоматический перенос слов
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="ligatures">
+                                Лигатуры
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Вкладка навигации -->
+                    <div class="settings-tab-content" id="navigation-tab">
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="auto-scroll">
+                                Автопрокрутка
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label for="scroll-speed">Скорость прокрутки:</label>
+                            <input type="range" id="scroll-speed" min="10" max="200" step="10" value="50">
+                            <span id="scroll-speed-value">50 px/сек</span>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="page-turn-animations">
+                                Анимации перелистывания
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label for="page-turn-effect">Эффект перелистывания:</label>
+                            <select id="page-turn-effect">
+                                <option value="slide">Скольжение</option>
+                                <option value="fade">Затухание</option>
+                                <option value="flip">Переворот</option>
+                                <option value="none" selected>Без эффекта</option>
+                            </select>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="show-progress-bar">
+                                Показывать полосу прогресса
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="show-chapter-progress">
+                                Показывать прогресс главы
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label for="scroll-behavior">Поведение прокрутки:</label>
+                            <select id="scroll-behavior">
+                                <option value="smooth">Плавная</option>
+                                <option value="auto">Мгновенная</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Вкладка интерфейса -->
+                    <div class="settings-tab-content" id="interface-tab">
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="show-tooltips" checked>
+                                Показывать подсказки
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="animate-buttons">
+                                Анимации кнопок
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="show-animations" checked>
+                                Визуальные эффекты
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label for="panel-position">Положение панелей:</label>
+                            <select id="panel-position">
+                                <option value="right">Справа</option>
+                                <option value="left">Слева</option>
+                                <option value="bottom">Снизу</option>
+                            </select>
+                        </div>
+                        <div class="setting-group">
+                            <label for="button-size">Размер кнопок:</label>
+                            <select id="button-size">
+                                <option value="small">Маленький</option>
+                                <option value="medium" selected>Средний</option>
+                                <option value="large">Большой</option>
+                            </select>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="compact-mode">
+                                Компактный режим
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="fullscreen-mode">
+                                Полноэкранный режим
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Вкладка горячих клавиш -->
+                    <div class="settings-tab-content" id="shortcuts-tab">
+                        <div class="shortcuts-list">
+                            <div class="shortcut-group">
+                                <h4>Общие</h4>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">Space</span>
+                                    <span class="shortcut-desc">Пауза/воспроизведение TTS</span>
+                                </div>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">Esc</span>
+                                    <span class="shortcut-desc">Стоп TTS</span>
+                                </div>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">Ctrl+O</span>
+                                    <span class="shortcut-desc">Открыть книгу</span>
+                                </div>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">Ctrl+S</span>
+                                    <span class="shortcut-desc">Сохранить настройки</span>
+                                </div>
+                            </div>
+                            <div class="shortcut-group">
+                                <h4>Навигация</h4>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">← →</span>
+                                    <span class="shortcut-desc">Предыдущая/следующая страница</span>
+                                </div>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">↑ ↓</span>
+                                    <span class="shortcut-desc">Прокрутка вверх/вниз</span>
+                                </div>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">Home</span>
+                                    <span class="shortcut-desc">В начало книги</span>
+                                </div>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">End</span>
+                                    <span class="shortcut-desc">В конец книги</span>
+                                </div>
+                            </div>
+                            <div class="shortcut-group">
+                                <h4>Чтение</h4>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">Alt+P</span>
+                                    <span class="shortcut-desc">Озвучить выделенный текст</span>
+                                </div>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">Ctrl+F</span>
+                                    <span class="shortcut-desc">Поиск</span>
+                                </div>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">Ctrl+B</span>
+                                    <span class="shortcut-desc">Закладки</span>
+                                </div>
+                                <div class="shortcut-item">
+                                    <span class="shortcut-keys">Ctrl+N</span>
+                                    <span class="shortcut-desc">Заметки</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="enable-shortcuts" checked>
+                                Включить горячие клавиши
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="show-shortcut-hints">
+                                Показывать подсказки клавиш
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Вкладка дополнительных настроек -->
+                    <div class="settings-tab-content" id="advanced-tab">
+                        <div class="setting-group">
+                            <label for="language">Язык интерфейса:</label>
+                            <select id="language">
+                                <option value="ru" selected>Русский</option>
+                                <option value="en">English</option>
+                                <option value="de">Deutsch</option>
+                                <option value="fr">Français</option>
+                            </select>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="auto-save" checked>
+                                Автосохранение настроек
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="preload-pages">
+                                Предзагрузка страниц
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label for="cache-size">Размер кеша (МБ):</label>
+                            <input type="range" id="cache-size" min="10" max="500" step="10" value="100">
+                            <span id="cache-size-value">100 МБ</span>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="enable-notifications">
+                                Уведомления о событиях
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="sound-effects">
+                                Звуковые эффекты
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label for="export-format">Формат экспорта:</label>
+                            <select id="export-format">
+                                <option value="json">JSON</option>
+                                <option value="txt">Текст</option>
+                                <option value="html">HTML</option>
+                                <option value="pdf">PDF</option>
+                            </select>
+                        </div>
+                        <div class="setting-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="backup-on-export">
+                                Создавать резервную копию при экспорте
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <button id="reset-settings-btn" class="btn-secondary" style="width: 100%;">Сбросить все настройки</button>
+                        </div>
+                        <div class="setting-group">
+                            <button id="export-settings-btn" class="btn-secondary" style="width: 100%;">Экспорт настроек</button>
+                        </div>
+                        <div class="setting-group">
+                            <button id="import-settings-btn" class="btn-secondary" style="width: 100%;">Импорт настроек</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Панель поиска -->
+        <aside class="search-panel" id="search-panel">
+            <div class="search-panel__header">
+                <h3>Поиск в книге</h3>
+                <button id="close-search-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="search-panel__content">
+                <input type="text" id="search-input" placeholder="Введите текст для поиска...">
+                <button id="search-submit-btn" class="btn-icon btn-primary" title="Найти">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="M21 21l-4.35-4.35"></path>
+                    </svg>
+                </button>
+                <div class="search-results" id="search-results"></div>
+            </div>
+        </aside>
+
+        <!-- Панель закладок -->
+        <aside class="bookmarks-panel" id="bookmarks-panel">
+            <div class="bookmarks-panel__header">
+                <h3>Закладки</h3>
+                <button id="close-bookmarks-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="bookmarks-panel__content">
+                <div class="bookmarks-actions">
+                    <button id="add-bookmark-btn" class="btn-icon btn-primary" title="Добавить закладку">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                            <line x1="12" y1="7" x2="12" y2="13"></line>
+                            <line x1="9" y1="10" x2="15" y2="10"></line>
+                        </svg>
+                        Добавить закладку
+                    </button>
+                    <button id="add-text-bookmark-btn" class="btn-icon btn-secondary" title="Добавить закладку с текстом">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10,9 9,9 8,9"></polyline>
+                        </svg>
+                        С текстом
+                    </button>
+                </div>
+
+                <div class="bookmarks-controls">
+                    <div class="bookmarks-search" style="margin-bottom: 0.75rem;">
+                        <input type="text" id="bookmarks-search" placeholder="Поиск закладок..." style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                        <select id="bookmarks-sort" style="flex: 1; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                            <option value="newest">Сначала новые</option>
+                            <option value="oldest">Сначала старые</option>
+                            <option value="chapter">По главам</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button id="clear-bookmarks-current-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Очистить закладки текущей книги">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                <path d="M3 6h18"></path>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            Очистить для книги
+                        </button>
+                        <button id="clear-bookmarks-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Очистить все закладки">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                <path d="M3 6h18"></path>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            Очистить все
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bookmarks-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Всего закладок:</span>
+                        <span class="stat-value" id="bookmarks-count">0</span>
+                    </div>
+                </div>
+
+                <div class="bookmarks-tabs" style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+                    <button class="bookmarks-tab active" data-tab="chapters" style="flex: 1; padding: 0.75rem 1rem; background: none; border: none; border-bottom: 2px solid var(--primary-color); cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--primary-color);">Главы</button>
+                    <button class="bookmarks-tab" data-tab="bookmarks" style="flex: 1; padding: 0.75rem 1rem; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--text-light); transition: all 0.3s ease;">Закладки</button>
+                </div>
+
+                <div class="bookmarks-content">
+                    <div class="bookmarks-tab-content active" id="chapters-tab">
+                        <div class="chapters-list" id="chapters-list">
+                            <p class="empty-message">Загрузите книгу, чтобы видеть список глав.</p>
+                        </div>
+                    </div>
+                    <div class="bookmarks-tab-content" id="bookmarks-tab">
+                        <div class="bookmarks-list" id="bookmarks-list">
+                            <p class="empty-message">Закладок пока нет. Выделите текст и нажмите "Добавить закладку с текстом" или используйте кнопку "Добавить закладку" для быстрого создания.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Панель статистики -->
+        <aside class="stats-panel" id="stats-panel">
+            <div class="stats-panel__header">
+                <h3>Статистика чтения</h3>
+                <button id="close-stats-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="stats-panel__content">
+                <div class="stats-section">
+                    <h4>Текущая сессия</h4>
+                    <div class="stat-item">
+                        <span class="stat-label">Время чтения:</span>
+                        <span class="stat-value" id="session-time">00:00:00</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Прочитано страниц:</span>
+                        <span class="stat-value" id="session-pages">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Скорость чтения:</span>
+                        <span class="stat-value" id="reading-speed">0 стр/час</span>
+                    </div>
+                </div>
+
+                <div class="stats-section">
+                    <h4>Общая статистика</h4>
+                    <div class="stat-item">
+                        <span class="stat-label">Всего времени:</span>
+                        <span class="stat-value" id="total-time">00:00:00</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Прочитано книг:</span>
+                        <span class="stat-value" id="total-books">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Средняя скорость:</span>
+                        <span class="stat-value" id="avg-speed">0 стр/час</span>
+                    </div>
+                </div>
+
+                <div class="stats-section">
+                    <h4>Достижения</h4>
+                    <div class="achievements-list" id="achievements-list">
+                        <div class="achievement-item">
+                            <span class="achievement-icon">📖</span>
+                            <span class="achievement-text">Первая книга</span>
+                        </div>
+                        <div class="achievement-item">
+                            <span class="achievement-icon">⏱️</span>
+                            <span class="achievement-text">1 час чтения</span>
+                        </div>
+                        <div class="achievement-item">
+                            <span class="achievement-icon">🏃‍♂️</span>
+                            <span class="achievement-text">50 страниц в день</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="reset-stats-btn" class="btn-secondary" style="width: 100%; margin-top: 1rem;">Сбросить статистику</button>
+            </div>
+        </aside>
+
+        <!-- Панель озвучки -->
+        <aside class="tts-panel" id="tts-panel">
+            <div class="tts-panel__header">
+                <h3>Озвучка текста</h3>
+                <button id="close-tts-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="tts-panel__content">
+                <div class="tts-controls">
+                    <button id="tts-play-btn" class="btn-icon btn-primary" title="Воспроизвести весь текст">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5,3 19,12 5,21 5,3"></polygon>
+                        </svg>
+                    </button>
+                    <button id="tts-resume-btn" class="btn-icon btn-secondary" title="Продолжить с сохраненной позиции" disabled style="display: none;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5,3 19,12 5,21 5,3"></polygon>
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="10,8 16,12 10,16"></polyline>
+                        </svg>
+                    </button>
+                    <button id="tts-play-selected-btn" class="btn-icon btn-secondary" title="Воспроизвести выделенный текст" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10,9 9,9 8,9"></polyline>
+                            <polygon points="23,13 19,17 15,13 19,13 19,9 23,13" fill="currentColor" opacity="0.3"></polygon>
+                        </svg>
+                    </button>
+                    <button id="tts-pause-btn" class="btn-icon btn-secondary" title="Пауза" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="6" y="4" width="4" height="16"></rect>
+                            <rect x="14" y="4" width="4" height="16"></rect>
+                        </svg>
+                    </button>
+                    <button id="tts-stop-btn" class="btn-icon btn-secondary" title="Стоп" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="tts-progress">
+                    <div class="tts-progress__bar">
+                        <div class="tts-progress__fill" id="tts-progress-fill"></div>
+                    </div>
+                    <span class="tts-progress__text" id="tts-progress-text">00:00 / 00:00</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="tts-voice">Голос:</label>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <select id="tts-voice">
+                            <option value="">Выберите голос</option>
+                        </select>
+                        <button id="tts-voice-preview-btn" class="btn-icon btn-secondary" title="Прослушать голос" disabled>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="11,5 6,9 2,9 2,15 6,15 11,19 11,5"></polygon>
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label for="tts-rate">Скорость речи:</label>
+                    <input type="range" id="tts-rate" min="0.1" max="2" step="0.1" value="1">
+                    <span id="tts-rate-value">1.0x</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="tts-pitch">Высота голоса:</label>
+                    <input type="range" id="tts-pitch" min="0" max="2" step="0.1" value="1">
+                    <span id="tts-pitch-value">1.0</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="tts-volume">Громкость:</label>
+                    <input type="range" id="tts-volume" min="0" max="1" step="0.1" value="1">
+                    <span id="tts-volume-value">100%</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="tts-sentence-pause">Пауза между предложениями:</label>
+                    <input type="range" id="tts-sentence-pause" min="0" max="2" step="0.1" value="0.5">
+                    <span id="tts-sentence-pause-value">0.5 сек</span>
+                </div>
+
+                <div class="setting-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="tts-sentence-mode" checked>
+                        Озвучка по предложениям
+                    </label>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Панель заметок и выделений -->
+        <aside class="notes-panel" id="notes-panel">
+            <div class="notes-panel__header">
+                <h3>Заметки и выделения</h3>
+                <button id="close-notes-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="notes-panel__content">
+                <div class="notes-tabs">
+                    <button class="notes-tab active" data-tab="highlights">Выделения</button>
+                    <button class="notes-tab" data-tab="notes">Заметки</button>
+                    <button class="notes-tab" data-tab="dictionary">Словарь</button>
+                    <button class="notes-tab" data-tab="help">Справка</button>
+                </div>
+
+                <div class="notes-content">
+                    <div class="notes-tab-content active" id="highlights-tab">
+                        <div class="highlights-controls" style="margin-bottom: 1rem;">
+                            <div class="highlights-search" style="margin-bottom: 0.75rem;">
+                                <input type="text" id="highlights-search-input" placeholder="Поиск по выделениям..." style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                <select id="highlights-sort" style="flex: 1; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                                    <option value="newest">Сначала новые</option>
+                                    <option value="oldest">Сначала старые</option>
+                                    <option value="chapter">По главам</option>
+                                    <option value="text">По тексту (А-Я)</option>
+                                </select>
+                                <select id="highlights-color-filter" style="flex: 1; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                                    <option value="all">Все цвета</option>
+                                    <option value="#fff3cd">Желтый</option>
+                                    <option value="#d1ecf1">Голубой</option>
+                                    <option value="#d4edda">Зеленый</option>
+                                    <option value="#f8d7da">Красный</option>
+                                    <option value="#e2e3e5">Серый</option>
+                                    <option value="#fff3cd">Оранжевый</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button id="export-highlights-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Экспорт выделений">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="17,8 12,3 7,8"></polyline>
+                                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                                    </svg>
+                                    Экспорт
+                                </button>
+                                <button id="clear-highlights-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Очистить все выделения для этой книги">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                    Очистить
+                                </button>
+                            </div>
+                        </div>
+                        <div class="highlights-stats" style="margin-bottom: 1rem; padding: 0.75rem; background: var(--bg-secondary); border-radius: 4px; font-size: 0.9rem;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Всего выделений:</span>
+                                <strong id="highlights-count">0</strong>
+                            </div>
+                        </div>
+                        <div class="highlights-list" id="highlights-list">
+                            <p class="empty-message">Выделений пока нет. Выделите текст в книге и нажмите кнопку выделения.</p>
+                        </div>
+                    </div>
+
+                    <div class="notes-tab-content" id="notes-tab">
+                        <div class="notes-controls" style="margin-bottom: 1rem;">
+                            <div class="notes-search" style="margin-bottom: 0.75rem;">
+                                <input type="text" id="notes-search-input" placeholder="Поиск по заметкам..." style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                <select id="notes-sort" style="flex: 1; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                                    <option value="newest">Сначала новые</option>
+                                    <option value="oldest">Сначала старые</option>
+                                    <option value="chapter">По главам</option>
+                                    <option value="text-az">По тексту (А-Я)</option>
+                                    <option value="text-za">По тексту (Я-А)</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button id="add-note-btn" class="btn-icon btn-primary" style="flex: 1;" title="Добавить заметку">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                    </svg>
+                                    Добавить заметку
+                                </button>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                                <button id="export-notes-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Экспорт заметок">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="17,8 12,3 7,8"></polyline>
+                                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                                    </svg>
+                                    Экспорт
+                                </button>
+                                <button id="clear-notes-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Очистить все заметки для этой книги">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                    Очистить
+                                </button>
+                            </div>
+                        </div>
+                        <div class="notes-stats" style="margin-bottom: 1rem; padding: 0.75rem; background: var(--bg-secondary); border-radius: 4px; font-size: 0.9rem;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Всего заметок:</span>
+                                <strong id="notes-count">0</strong>
+                            </div>
+                        </div>
+                        <div class="notes-list" id="notes-list">
+                            <p class="empty-message">Заметок пока нет. Нажмите "Добавить заметку" для создания новой заметки.</p>
+                        </div>
+                    </div>
+
+                    <div class="notes-tab-content" id="dictionary-tab">
+                        <div class="dictionary-controls" style="margin-bottom: 1rem;">
+                            <div class="dictionary-search" style="margin-bottom: 0.75rem;">
+                                <input type="text" id="dictionary-search-input" placeholder="Поиск по слову или переводу..." style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                <select id="dictionary-sort" style="flex: 1; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                                    <option value="word-az">По слову (А-Я)</option>
+                                    <option value="word-za">По слову (Я-А)</option>
+                                    <option value="date-new">Сначала новые</option>
+                                    <option value="date-old">Сначала старые</option>
+                                    <option value="category">По категории</option>
+                                    <option value="studied">Изученные</option>
+                                    <option value="not-studied">Не изученные</option>
+                                </select>
+                                <select id="dictionary-category-filter" style="flex: 1; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px;">
+                                    <option value="all">Все категории</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button id="add-word-btn" class="btn-icon btn-primary" style="flex: 1;" title="Добавить слово">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    </svg>
+                                    Добавить слово
+                                </button>
+                                <button id="add-word-from-selection-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Добавить из выделенного текста" disabled>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14,2 14,8 20,8"></polyline>
+                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                    </svg>
+                                    Из текста
+                                </button>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                                <button id="export-dictionary-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Экспорт словаря">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="17,8 12,3 7,8"></polyline>
+                                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                                    </svg>
+                                    Экспорт
+                                </button>
+                                <button id="import-dictionary-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Импорт словаря">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7,10 12,15 17,10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    Импорт
+                                </button>
+                                <button id="clear-dictionary-btn" class="btn-icon btn-secondary" style="flex: 1;" title="Очистить словарь">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                    Очистить
+                                </button>
+                            </div>
+                        </div>
+                        <div class="dictionary-stats" style="margin-bottom: 1rem; padding: 0.75rem; background: var(--bg-secondary); border-radius: 4px; font-size: 0.9rem;">
+                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;">
+                                <div style="text-align: center;">
+                                    <div style="font-size: 1.2rem; font-weight: bold; color: var(--primary-color);" id="dictionary-total-count">0</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-light);">Всего слов</div>
+                                </div>
+                                <div style="text-align: center;">
+                                    <div style="font-size: 1.2rem; font-weight: bold; color: var(--success-color);" id="dictionary-studied-count">0</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-light);">Изучено</div>
+                                </div>
+                                <div style="text-align: center;">
+                                    <div style="font-size: 1.2rem; font-weight: bold; color: var(--warning-color);" id="dictionary-categories-count">0</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-light);">Категорий</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="dictionary-list" id="dictionary-list">
+                            <p class="empty-message">Словарь пуст. Добавьте первое слово!</p>
+                        </div>
+                        <input type="file" id="import-dictionary-file-input" accept=".json,.txt" style="display: none;">
+                    </div>
+
+                    <div class="notes-tab-content" id="help-tab">
+                        <div class="help-content">
+                            <h3>📚 Читалка книг - Справка</h3>
+
+                            <div class="help-section">
+                                <h4>🎯 Основные возможности</h4>
+                                <ul>
+                                    <li><strong>Чтение книг</strong> - поддержка форматов TXT, RTF, EPUB, PDF, FB2</li>
+                                    <li><strong>Библиотека</strong> - управление коллекцией книг</li>
+                                    <li><strong>Заметки</strong> - создание и редактирование заметок</li>
+                                    <li><strong>Выделения</strong> - выделение важных фрагментов текста</li>
+                                    <li><strong>Закладки</strong> - сохранение позиций чтения</li>
+                                    <li><strong>Статистика</strong> - отслеживание прогресса чтения</li>
+                                </ul>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>📖 Как начать читать</h4>
+                                <ol>
+                                    <li>Нажмите <strong>"Загрузить книгу"</strong> в заголовке</li>
+                                    <li>Выберите файл книги (TXT, EPUB, PDF и др.)</li>
+                                    <li>Книга загрузится автоматически</li>
+                                    <li>Используйте кнопки навигации для переключения глав</li>
+                                </ol>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>📚 Работа с библиотекой</h4>
+                                <ul>
+                                    <li><strong>Добавить книгу:</strong> "Библиотека" → "Добавить книгу"</li>
+                                    <li><strong>Читать книгу:</strong> Нажмите "Читать" рядом с книгой</li>
+                                    <li><strong>Удалить книгу:</strong> Кнопка корзины рядом с книгой</li>
+                                    <li><strong>Все книги сохраняются</strong> и доступны после перезагрузки</li>
+                                </ul>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>📝 Заметки и выделения</h4>
+                                <ul>
+                                    <li><strong>Добавить заметку:</strong> "Заметки" → "Добавить заметку"</li>
+                                    <li><strong>Выделить текст:</strong> Выделите текст → нажмите кнопку выделения</li>
+                                    <li><strong>Редактировать:</strong> Кнопка "Изменить" рядом с заметкой</li>
+                                    <li><strong>Удалить:</strong> Кнопка "Удалить" рядом с элементом</li>
+                                    <li><strong>Очистить все:</strong> Кнопки с корзиной для массового удаления</li>
+                                </ul>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>⚙️ Настройки чтения</h4>
+                                <ul>
+                                    <li><strong>Размер шрифта:</strong> Ползунок в панели настроек</li>
+                                    <li><strong>Межстрочный интервал:</strong> Регулировка расстояния между строк</li>
+                                    <li><strong>Шрифт:</strong> Выбор из доступных вариантов</li>
+                                    <li><strong>Тема:</strong> Светлая, темная или сепия</li>
+                                    <li><strong>Ширина полей:</strong> Регулировка отступов</li>
+                                </ul>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>🎵 Озвучка текста (TTS)</h4>
+                                <ul>
+                                    <li><strong>Воспроизведение:</strong> Кнопка play в панели озвучки</li>
+                                    <li><strong>Пауза/Стоп:</strong> Управление воспроизведением</li>
+                                    <li><strong>Голос:</strong> Выбор голоса из доступных</li>
+                                    <li><strong>Скорость и тон:</strong> Регулировка параметров речи</li>
+                                </ul>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>📊 Статистика и история</h4>
+                                <ul>
+                                    <li><strong>Статистика:</strong> Время чтения, количество книг, скорость</li>
+                                    <li><strong>История:</strong> Просмотр сессий чтения</li>
+                                    <li><strong>Достижения:</strong> Значки за достижения в чтении</li>
+                                </ul>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>💾 Сохранение данных</h4>
+                                <ul>
+                                    <li><strong>Автоматическое сохранение</strong> всех настроек</li>
+                                    <li><strong>Книги сохраняются</strong> в браузере</li>
+                                    <li><strong>Заметки и выделения</strong> привязаны к книгам</li>
+                                    <li><strong>Экспорт/Импорт</strong> данных через меню</li>
+                                </ul>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>🔍 Поиск и навигация</h4>
+                                <ul>
+                                    <li><strong>Поиск в книге:</strong> Кнопка поиска в заголовке</li>
+                                    <li><strong>Переход по главам:</strong> Выпадающий список глав</li>
+                                    <li><strong>Страницы:</strong> Кнопки вперед/назад</li>
+                                    <li><strong>Прогресс:</strong> Полоса прокрутки показывает прогресс</li>
+                                </ul>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>🛠️ Горячие клавиши</h4>
+                                <ul>
+                                    <li><strong>F5</strong> - Перезагрузка страницы</li>
+                                    <li><strong>F12</strong> - Консоль разработчика</li>
+                                    <li><strong>Ctrl+A</strong> - Выделить всё</li>
+                                    <li><strong>Ctrl+C</strong> - Копировать</li>
+                                </ul>
+                            </div>
+
+                            <div class="help-section">
+                                <h4>❓ Часто задаваемые вопросы</h4>
+                                <div class="faq-item">
+                                    <strong>Q: Книга не загружается?</strong><br>
+                                    A: Проверьте формат файла. Поддерживаются: TXT, RTF, EPUB, PDF, FB2.
+                                </div>
+                                <div class="faq-item">
+                                    <strong>Q: Книга исчезла после перезагрузки?</strong><br>
+                                    A: TXT книги восстанавливаются автоматически. Для других форматов добавьте книгу заново.
+                                </div>
+                                <div class="faq-item">
+                                    <strong>Q: Где мои заметки?</strong><br>
+                                    A: Заметки привязаны к конкретной книге и показываются только для неё.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Панель истории чтения -->
+        <aside class="history-panel" id="history-panel">
+            <div class="history-panel__header">
+                <h3>История чтения</h3>
+                <button id="close-history-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="history-panel__content">
+                <div class="history-actions">
+                    <div class="history-filters">
+                        <select id="history-period">
+                            <option value="all">Вся история</option>
+                            <option value="today">Сегодня</option>
+                            <option value="week">Эта неделя</option>
+                            <option value="month">Этот месяц</option>
+                        </select>
+                        <select id="history-grouping">
+                            <option value="sessions">По сессиям</option>
+                            <option value="books">По книгам</option>
+                        </select>
+                    </div>
+                    <div class="history-search">
+                        <input type="text" id="history-search" placeholder="Поиск по названию книги...">
+                        <button id="clear-history-search" class="btn-icon" title="Очистить поиск">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="history-controls">
+                        <button id="clear-history-btn" class="btn-secondary" title="Очистить всю историю">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 6h18"></path>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            Очистить историю
+                        </button>
+                    </div>
+                </div>
+                <div class="history-stats" id="history-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Всего сессий:</span>
+                        <span class="stat-value" id="total-sessions">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Общее время:</span>
+                        <span class="stat-value" id="total-reading-time">00:00:00</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Прочитано страниц:</span>
+                        <span class="stat-value" id="total-pages-read">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Средняя скорость:</span>
+                        <span class="stat-value" id="avg-reading-speed">0 стр/час</span>
+                    </div>
+                </div>
+                <div class="history-list" id="history-list">
+                    <p class="empty-message">История чтения пуста.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Панель библиотеки -->
+        <aside class="library-panel" id="library-panel">
+            <div class="library-panel__header">
+                <h3>Библиотека книг</h3>
+                <button id="close-library-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="library-panel__content">
+                <div class="library-actions">
+                    <button id="add-book-to-library-btn" class="btn-icon btn-primary" title="Добавить книгу">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                            <line x1="12" y1="18" x2="12" y2="12"></line>
+                            <line x1="9" y1="15" x2="15" y2="15"></line>
+                        </svg>
+                        Добавить книгу
+                    </button>
+                    <button id="manage-collections-btn" class="btn-icon btn-secondary" title="Управление коллекциями">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10,9 9,9 8,9"></polyline>
+                        </svg>
+                        Коллекции
+                    </button>
+                </div>
+
+                <div class="library-search">
+                    <input type="text" id="library-search" placeholder="Поиск книг...">
+                    <button id="clear-collection-filter" class="btn-secondary" title="Показать все книги" style="display: none;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                        Сбросить фильтр
+                    </button>
+                </div>
+
+                <div class="library-books" id="library-books">
+                    <p class="empty-message">Библиотека пуста. Добавьте книги для чтения.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Панель коллекций -->
+        <aside class="collections-panel" id="collections-panel">
+            <div class="collections-panel__header">
+                <h3>Управление коллекциями</h3>
+                <button id="close-collections-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="collections-panel__content">
+                <div class="collections-actions">
+                    <button id="create-collection-btn" class="btn-icon btn-primary" title="Создать коллекцию">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                            <line x1="12" y1="18" x2="12" y2="12"></line>
+                            <line x1="9" y1="15" x2="15" y2="15"></line>
+                        </svg>
+                        Создать коллекцию
+                    </button>
+                </div>
+
+                <div class="collections-list" id="collections-list">
+                    <p class="empty-message">Коллекций пока нет. Создайте первую коллекцию.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Панель экспорта и импорта -->
+        <aside class="export-import-panel" id="export-import-panel">
+            <div class="export-import-panel__header">
+                <h3>Экспорт и импорт данных</h3>
+                <button id="close-export-import-btn" class="close-btn" title="Закрыть">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="export-import-panel__content">
+                <div class="export-import-tabs">
+                    <button class="export-import-tab active" data-tab="export">Экспорт</button>
+                    <button class="export-import-tab" data-tab="import">Импорт</button>
+                </div>
+
+                <div class="export-import-content">
+                    <!-- Вкладка экспорта -->
+                    <div class="export-import-tab-content active" id="export-tab">
+                        <div class="export-section">
+                            <h4>Что экспортировать</h4>
+                            <div class="export-options">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-settings" checked>
+                                    Настройки приложения
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-bookmarks" checked>
+                                    Закладки
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-library" checked>
+                                    Библиотека книг
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-notes" checked>
+                                    Заметки
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-highlights" checked>
+                                    Выделения текста
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-statistics" checked>
+                                    Статистика чтения
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-history" checked>
+                                    История чтения
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-collections" checked>
+                                    Коллекции
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-current-position">
+                                    Текущая позиция чтения
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="export-section">
+                            <h4>Параметры экспорта</h4>
+                            <div class="setting-group">
+                                <label for="export-format-select">Формат файла:</label>
+                                <select id="export-format-select">
+                                    <option value="json" selected>JSON (рекомендуется)</option>
+                                    <option value="txt">Текстовый формат</option>
+                                </select>
+                            </div>
+                            <div class="setting-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-backup" checked>
+                                    Создать резервную копию перед экспортом
+                                </label>
+                            </div>
+                            <div class="setting-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="export-compress">
+                                    Сжать файл (если возможно)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="export-section">
+                            <h4>Информация о данных</h4>
+                            <div class="export-info" id="export-info">
+                                <div class="info-item">
+                                    <span class="info-label">Настроек:</span>
+                                    <span class="info-value" id="export-settings-count">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Закладок:</span>
+                                    <span class="info-value" id="export-bookmarks-count">0</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Книг в библиотеке:</span>
+                                    <span class="info-value" id="export-library-count">0</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Заметок:</span>
+                                    <span class="info-value" id="export-notes-count">0</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Выделений:</span>
+                                    <span class="info-value" id="export-highlights-count">0</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Коллекций:</span>
+                                    <span class="info-value" id="export-collections-count">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="export-actions">
+                            <button id="execute-export-btn" class="btn-primary" style="width: 100%;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17,8 12,3 7,8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                Экспортировать данные
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Вкладка импорта -->
+                    <div class="export-import-tab-content" id="import-tab">
+                        <div class="import-section">
+                            <h4>Выберите файл для импорта</h4>
+                            <div class="file-input-wrapper">
+                                <input type="file" id="import-file-input-new" accept=".json,.txt" style="display: none;">
+                                <button id="select-import-file-btn" class="btn-secondary" style="width: 100%;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7,10 12,15 17,10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    Выбрать файл
+                                </button>
+                                <div id="import-file-name" class="import-file-name" style="margin-top: 0.5rem; padding: 0.5rem; background: var(--bg-secondary); border-radius: 4px; display: none;">
+                                    <span id="import-file-name-text"></span>
+                                    <button id="clear-import-file-btn" class="btn-icon" style="float: right;">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="import-section">
+                            <h4>Что импортировать</h4>
+                            <div class="import-options">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-settings" checked>
+                                    Настройки приложения
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-bookmarks" checked>
+                                    Закладки
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-library" checked>
+                                    Библиотека книг
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-notes" checked>
+                                    Заметки
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-highlights" checked>
+                                    Выделения текста
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-statistics" checked>
+                                    Статистика чтения
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-history" checked>
+                                    История чтения
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-collections" checked>
+                                    Коллекции
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-current-position">
+                                    Текущая позиция чтения
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="import-section">
+                            <h4>Параметры импорта</h4>
+                            <div class="setting-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-backup" checked>
+                                    Создать резервную копию перед импортом
+                                </label>
+                            </div>
+                            <div class="setting-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-merge">
+                                    Объединить с существующими данными (вместо замены)
+                                </label>
+                            </div>
+                            <div class="setting-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="import-overwrite">
+                                    Перезаписать существующие элементы
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="import-section" id="import-preview-section" style="display: none;">
+                            <h4>Предпросмотр данных</h4>
+                            <div class="import-preview" id="import-preview">
+                                <div class="info-item">
+                                    <span class="info-label">Версия файла:</span>
+                                    <span class="info-value" id="import-version">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Дата экспорта:</span>
+                                    <span class="info-value" id="import-date">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Настроек:</span>
+                                    <span class="info-value" id="import-settings-count">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Закладок:</span>
+                                    <span class="info-value" id="import-bookmarks-count">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Книг:</span>
+                                    <span class="info-value" id="import-library-count">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Заметок:</span>
+                                    <span class="info-value" id="import-notes-count">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Выделений:</span>
+                                    <span class="info-value" id="import-highlights-count">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Коллекций:</span>
+                                    <span class="info-value" id="import-collections-count">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="import-actions">
+                            <button id="execute-import-btn" class="btn-primary" style="width: 100%;" disabled>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7,10 12,15 17,10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                Импортировать данные
+                            </button>
+                        </div>
+
+                        <div class="import-warning" style="margin-top: 1rem; padding: 1rem; background: var(--warning-bg, #fff3cd); border-left: 4px solid var(--warning-color, #ffc107); border-radius: 4px;">
+                            <strong>⚠️ Внимание:</strong> Импорт данных заменит текущие данные выбранных типов. Рекомендуется создать резервную копию перед импортом.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script src="assets/js/script.js"></script>
+</body>
+</html>
